@@ -23,19 +23,6 @@ RUN apt-get update \
       novnc websockify \
       dos2unix \
       python3-pip \
-    # && npx playwright install-deps firefox \
-    && apt-get install --no-install-recommends -y \
-      libgtk-3-0 \
-      libasound2 \
-      libxcomposite1 \
-      libpangocairo-1.0-0 \
-      libpango-1.0-0 \
-      libatk1.0-0 \
-      libcairo-gobject2 \
-      libcairo2 \
-      libgdk-pixbuf-2.0-0 \
-      libdbus-glib-1-2 \
-      libxcursor1 \
     && apt-get autoremove -y \
     && apt-get clean \
     && rm -rf \
@@ -56,7 +43,10 @@ COPY package*.json ./
 
 # Playwright installs patched firefox to ~/.cache/ms-playwright/firefox-*
 # Requires some system deps to run (see inlined install-deps above).
-RUN npm install
+RUN npm install \
+    && npx playwright install-deps firefox \
+    && apt-get clean \
+    && rm -rf /var/lib/apt/lists/*
 # Old: PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD + install firefox (had to be done after `npm install` to get the correct version). Now: playwright-firefox as npm dep and `npm install` will only install that.
 # From 1.38 Playwright will no longer install browser automatically for playwright, but apparently still for playwright-firefox: https://github.com/microsoft/playwright/releases/tag/v1.38.0
 # RUN npx playwright install firefox
@@ -64,8 +54,8 @@ RUN npm install
 COPY . .
 
 # Shell scripts need Linux line endings. On Windows, git might be configured to check out dos/CRLF line endings, so we convert them for those people in case they want to build the image. They could also use --config core.autocrlf=input
-RUN dos2unix ./*.sh && chmod +x ./*.sh
-COPY docker-entrypoint.sh /usr/local/bin/
+RUN dos2unix ./*.sh && chmod +x ./*.sh \
+    && cp /fgc/docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
 
 ARG COMMIT=""
 ARG BRANCH=""

@@ -132,7 +132,8 @@ try {
     if (price[1] != '0') {
       const err = 'Price is not 0! Exit! Please <a href="https://github.com/vogler/free-games-claimer/issues/44">report</a>.';
       console.error(err);
-      notify('unrealengine: ' + err);
+      await notify('unrealengine: ' + err).catch(_ => { });
+      await context.close();
       process.exit(1);
     }
     // await page.pause();
@@ -194,11 +195,11 @@ try {
   process.exitCode ||= 1;
   console.error('--- Exception:');
   console.error(error); // .toString()?
-  if (error.message && process.exitCode != 130) notify(`unrealengine failed: ${error.message.split('\n')[0]}`);
+  if (error.message && process.exitCode != 130) await notify(`unrealengine failed: ${error.message.split('\n')[0]}`).catch(_ => { });
 } finally {
   await db.write(); // write out json db
   if (notify_games.filter(g => g.status != 'existed').length) { // don't notify if all were already claimed
-    notify(`unrealengine (${user}):<br>${html_game_list(notify_games)}`);
+    await notify(`unrealengine (${user}):<br>${html_game_list(notify_games)}`).catch(_ => { });
   }
 }
 if (cfg.debug) writeFileSync(path.resolve(cfg.dir.browser, 'cookies.json'), JSON.stringify(await context.cookies()));

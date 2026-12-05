@@ -152,6 +152,7 @@ try {
   // i.e. filter data.Catalog.searchStore.elements for .promotions.promotionalOffers being set and build URL with .catalogNs.mappings[0].pageSlug or .urlSlug if not set to some wrong id like it was the case for spirit-of-the-north-f58a66 - this is also what's done here: https://github.com/claabs/epicgames-freegames-node/blob/938a9653ffd08b8284ea32cf01ac8727d25c5d4c/src/puppet/free-games.ts#L138-L213
   const urlSlugs = await Promise.all((await game_loc.elementHandles()).map(a => a.getAttribute('href')));
   const urls = urlSlugs.map(s => 'https://store.epicgames.com' + s);
+  const retriedAddons = new Set();
   console.log('Free games:', urls);
 
   for (const url of urls) {
@@ -212,9 +213,11 @@ try {
       const baseUrl = 'https://store.epicgames.com' + await page.locator('a:has-text("Overview")').getAttribute('href');
       console.log('  Base game:', baseUrl);
       // await page.click('a:has-text("Overview")');
-      // TODO handle this via function call for base game above since this will never terminate if DRYRUN=1
-      urls.push(baseUrl); // add base game to the list of games to claim
-      urls.push(url); // add add-on itself again
+      if (!cfg.dryrun && !retriedAddons.has(url)) {
+        retriedAddons.add(url);
+        urls.push(baseUrl); // add base game to the list of games to claim
+        urls.push(url); // add add-on itself again
+      }
     } else { // GET
       console.log('  Not in library yet! Click', btnText);
       await purchaseBtn.click({ delay: 11 }); // got stuck here without delay (or mouse move), see #75, 1ms was also enough
@@ -228,7 +231,7 @@ try {
       // Accept End User License Agreement (only needed once)
       page.locator(':has-text("end user license agreement")').waitFor().then(async () => {
         console.log('  Accept End User License Agreement (only needed once)');
-        console.log(page.innerHTML);
+        console.log(await page.content());
         console.log('Please report the HTML above here: https://github.com/vogler/free-games-claimer/issues/371');
         await page.locator('input#agree').check(); // TODO Bundle: got stuck here; likely unrelated to bundle and locator just changed: https://github.com/vogler/free-games-claimer/issues/371
         await page.locator('button:has-text("Accept")').click();
@@ -248,7 +251,8 @@ try {
       iframe.locator('.payment-pin-code').waitFor().then(async () => {
         if (!cfg.eg_parentalpin) {
           console.error('  EG_PARENTALPIN not set. Need to enter Parental Control PIN manually.');
-          notify('epic-games: EG_PARENTALPIN not set. Need to enter Parental Control PIN manually.');
+          await notify('epic-games: EG_PARENTALPIN not set. Need to enter Parental Control PIN manually.').catch(_ => { });
+          return;
         }
         await iframe.locator('input.payment-pin-code__input').first().pressSequentially(cfg.eg_parentalpin);
         await iframe.locator('button:has-text("Continue")').click({ delay: 11 });
@@ -312,11 +316,11 @@ try {
   process.exitCode ||= 1;
   console.error('--- Exception:');
   console.error(error); // .toString()?
-  if (error.message && process.exitCode != 130) notify(`epic-games failed: ${error.message.split('\n')[0]}`);
+  if (error.message && process.exitCode != 130) await notify(`epic-games failed: ${error.message.split('\n')[0]}`).catch(_ => { });
 } finally {
   await db.write(); // write out json db
   if (notify_games.filter(g => g.status == 'claimed' || g.status == 'failed').length) { // don't notify if all have status 'existed', 'manual', 'requires base game', 'unavailable-in-region', 'skipped'
-    notify(`epic-games (${user}):<br>${html_game_list(notify_games)}`);
+    await notify(`epic-games (${user}):<br>${html_game_list(notify_games)}`).catch(_ => { });
   }
 }
 if (cfg.debug) writeFileSync(path.resolve(cfg.dir.browser, 'cookies.json'), JSON.stringify(await context.cookies()));
