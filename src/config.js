@@ -29,6 +29,7 @@ export const cfg = {
     };
   },
   // auth epic-games
+  eg_country: process.env.EG_COUNTRY || 'US',
   eg_email: process.env.EG_EMAIL || process.env.EMAIL,
   eg_password: process.env.EG_PASSWORD || process.env.PASSWORD,
   eg_otpkey: process.env.EG_OTPKEY,

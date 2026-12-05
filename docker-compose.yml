@@ -11,8 +11,11 @@ services:
     volumes:
       - fgc:/fgc/data
     # command: bash -c "node epic-games; node gog"
+    # Notification-only Epic Games check (no browser/CAPTCHA needed):
+    # command: node epic-games-notify.js
     environment:
       # - EMAIL=foo@bar.org
+      # - EG_COUNTRY=US
       # - NOTIFY='tgram://...'
       # - VNC_PASSWORD=changeme
 

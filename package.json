@@ -13,6 +13,7 @@
   "scripts": {
     "docker:build": "docker build . -t ghcr.io/vogler/free-games-claimer",
     "docker": "cross-env-shell docker run --rm -it -p 5900:5900 -p 6080:6080 -v \\\"$INIT_CWD/data\\\":/fgc/data --name fgc ghcr.io/vogler/free-games-claimer",
+    "epic:notify": "node epic-games-notify.js",
     "lint": "npx eslint ."
   },
   "type": "module",
